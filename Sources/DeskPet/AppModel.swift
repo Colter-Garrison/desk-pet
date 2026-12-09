@@ -130,12 +130,27 @@ final class AppModel {
         store.send(["type": "stop"], to: s)
     }
 
-    func openClaude() {
-        store.markSeen(store.focused)
+    /// Opens the focused chat in Claude, or just brings Claude forward when the
+    /// session has no link (a terminal session, or an older copy of the mod).
+    func openClaude() { open(store.focused) }
+
+    func open(_ session: SessionSnapshot?) {
+        store.markSeen(session)
         let ws = NSWorkspace.shared
-        if let url = ws.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") {
-            ws.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        if let url = session.flatMap(chatURL) {
+            ws.open(url)
+        } else if let app = ws.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") {
+            ws.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
         }
+    }
+
+    /// The Claude desktop app's link to a chat it hosts, built from the `local_` id in the
+    /// session's link so only that form of link is ever opened.
+    private func chatURL(_ session: SessionSnapshot) -> URL? {
+        guard let link = session.link,
+              let id = link.range(of: #"local_[A-Za-z0-9-]{1,64}"#, options: .regularExpression)
+        else { return nil }
+        return URL(string: "claude://claude.ai/epitaxy/\(link[id])")
     }
 
     func openSpriteFolder() {

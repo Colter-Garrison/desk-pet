@@ -29,8 +29,13 @@ const fakeDisk = (on: On) => {
 type Repo = { root: string; remote: null; internal: false; name: null } | null
 
 // Stands for the engine around the mod. `root` and `repo` are read each time they are asked.
-const start = async (on: On, root: () => string = () => '/work/loaded-late', repo: () => Repo = () => null) => {
-  mock.env(on, { HOME })
+const start = async (
+  on: On,
+  root: () => string = () => '/work/loaded-late',
+  repo: () => Repo = () => null,
+  env: Record<string, string> = {},
+) => {
+  mock.env(on, { HOME, ...env })
   on('ui.log', () => ({ value: undefined }))
   on('session.id', () => ({ value: 's1' }))
   on('session.root', () => ({ value: root() }))
@@ -162,4 +167,20 @@ test('the name follows a chat the desktop app moves out of its spare folder, and
   await $.turn.start({ text: 'hi', turnId: 't1' })
   await clock.advance(50)
   expect(read(files).title).toBe('garden-app')
+})
+
+test('a chat the desktop app hosts carries a link back to itself', async ($, on) => {
+  const files = fakeDisk(on)
+  mock.clock(on)
+  await start(on, () => '/work/app-session', () => null, { CLAUDE_CODE_HOST_SESSION_ID: 'local_1234-abcd' })
+  await $.session.start({ cwd: '/work/app-session', surface: null, isInteractive: false })
+  expect(read(files).link).toBe('claude://claude.ai/epitaxy/local_1234-abcd')
+})
+
+test('a terminal session has no link', async ($, on) => {
+  const files = fakeDisk(on)
+  mock.clock(on)
+  await start(on, () => '/work/app-session')
+  await $.session.start({ cwd: '/work/app-session', surface: null, isInteractive: false })
+  expect(read(files).link).toBeNull()
 })

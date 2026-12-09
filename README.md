@@ -73,7 +73,9 @@ Status colors, in the minimal bar and the dot on the status card:
 | Amber | Needs your permission or an answer |
 | Red | Hit an error |
 
-The controls: message the session, see notifications, stop the current turn, open Claude.
+The controls: message the session, see notifications, stop the current turn, open the chat in
+Claude. Click a notification, or the status card, to open the chat it came from. With no
+session open, clicking the card starts Claude.
 With more than one session open, the arrows on the status card pick which session the
 message and stop buttons go to; the pet itself always shows the one that most needs you.
 

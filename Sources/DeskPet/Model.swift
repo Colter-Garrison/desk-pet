@@ -37,6 +37,8 @@ struct SessionSnapshot: Codable, Identifiable, Equatable {
     var lastReply: String?
     var events: [PetEvent]
     var updatedAt: Double
+    /// A claude:// link that opens this chat in the Claude desktop app, when it hosts it.
+    var link: String?
 
     var id: String { sessionId }
 }

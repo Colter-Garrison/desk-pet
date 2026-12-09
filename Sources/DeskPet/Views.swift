@@ -179,6 +179,7 @@ struct BarButton: View {
 
 struct StatusCard: View {
     @Bindable var model: AppModel
+    @State private var isHovering = false
 
     var body: some View {
         let store = model.store
@@ -223,7 +224,18 @@ struct StatusCard: View {
         .frame(width: RootView.drawerWidth - 24, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(.primary.opacity(isHovering ? 0.06 : 0))
+        )
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+        // A click anywhere but the arrows (buttons, which take their own clicks) opens the
+        // chat, or starts Claude when no session is open.
+        .contentShape(.rect(cornerRadius: 16))
+        .onTapGesture { model.openClaude() }
+        .onHover { isHovering = $0 }
+        .help(session?.link == nil ? "Open Claude" : "Open this chat")
+        .accessibilityAction(named: session?.link == nil ? "Open Claude" : "Open this chat") { model.openClaude() }
     }
 }
 
@@ -311,23 +323,52 @@ struct NotificationList: View {
                     .padding(12)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(events.enumerated()), id: \.offset) { _, item in
-                            EventRow(session: item.session, event: item.event, showsSession: model.store.sessions.count > 1)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    model.store.focusedId = item.session.id
-                                    model.openClaude()
-                                }
+                            Button {
+                                model.store.focusedId = item.session.id
+                                model.open(item.session)
+                                model.closeDrawers()
+                            } label: {
+                                EventRow(session: item.session, event: item.event, showsSession: model.store.sessions.count > 1)
+                            }
+                            .buttonStyle(EventButtonStyle())
+                            .help(item.session.link == nil ? "Open Claude" : "Open this chat")
                         }
                     }
-                    .padding(12)
+                    .padding(6)
                 }
                 .frame(maxHeight: 200)
             }
         }
         .frame(width: RootView.drawerWidth, alignment: .leading)
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
+    }
+}
+
+/// A notification row you can click: a soft highlight on hover and while pressed.
+struct EventButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        EventButtonBody(label: configuration.label, isPressed: configuration.isPressed)
+    }
+}
+
+private struct EventButtonBody: View {
+    let label: ButtonStyleConfiguration.Label
+    let isPressed: Bool
+    @State private var isHovering = false
+
+    var body: some View {
+        label
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 9)
+                    .fill(.primary.opacity(isPressed ? 0.14 : isHovering ? 0.08 : 0))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 9))
+            .onHover { isHovering = $0 }
     }
 }
 

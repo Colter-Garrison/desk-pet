@@ -22,6 +22,8 @@ type Snapshot = {
   lastReply: string | null
   events: PetEvent[]
   updatedAt: number
+  /** Opens this chat in the Claude desktop app; null for a session it doesn't host. */
+  link: string | null
 }
 
 type Command = { type: 'message'; text: string } | { type: 'stop' }
@@ -175,11 +177,23 @@ const projectName = async ($: Engine, fallback?: string): Promise<{ title: strin
 const refreshTitle = async ($: Engine): Promise<void> => {
   if (snap === undefined) return
   const { title, cwd } = await projectName($, snap.cwd)
-  if (title !== '' && (title !== snap.title || cwd !== snap.cwd)) {
+  const link = await chatLink($)
+  if (title !== '' && (title !== snap.title || cwd !== snap.cwd || link !== snap.link)) {
     snap.title = title
     snap.cwd = cwd
+    snap.link = link
     void flush($)
   }
+}
+
+// The desktop app names each chat it hosts `local_<id>` and opens one from a
+// claude://claude.ai/epitaxy/<id> link, the form it uses for its own links.
+// Terminal sessions have no such id.
+const chatLink = async ($: Engine): Promise<string | null> => {
+  const host = await $.env.get('CLAUDE_CODE_HOST_SESSION_ID').catch(() => undefined)
+  return host !== undefined && /^local_[A-Za-z0-9-]{1,64}$/.test(host)
+    ? `claude://claude.ai/epitaxy/${host}`
+    : null
 }
 
 // Opens the app in the background if it is not running, so quitting it lasts only
@@ -228,6 +242,7 @@ const ensureStarted = ($: Engine, cwd?: string): Promise<boolean> => {
       lastReply: null,
       events: [],
       updatedAt: Date.now(),
+      link: await chatLink($),
     }
     await flush($)
 
