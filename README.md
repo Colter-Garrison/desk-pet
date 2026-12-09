@@ -10,34 +10,33 @@ It has two parts:
 
 ## Install
 
-You need macOS 26 or later and Xcode 26 or later (for Swift 6.2).
+You need macOS 26 or later. In Terminal:
 
-1. Build and install the app:
+```bash
+curl -fsSL https://raw.githubusercontent.com/Colter-Garrison/desk-pet/main/desk-pet.sh | zsh -s install
+```
 
-   ```bash
-   git clone https://github.com/Colter-Garrison/desk-pet.git
-   cd desk-pet
-   ./install.sh --open
-   ```
+That downloads the app from the latest release, checks it against its published checksum,
+installs it in `/Applications`, installs the Claude Code mod, and opens the pet. Quit and
+reopen Claude (or start a new chat) and your sessions show up on the pet. Run the same
+command again to update.
 
-   That builds the app, installs it at `/Applications/Desk Pet.app`, opens it, and deletes
-   the build output.
+If you only use the Claude desktop app and have no `claude` command, the script uses the one
+the app keeps for itself. If it can't find either, it tells you to type this in a Claude Code
+session instead:
 
-2. Install the mod. At the prompt of a Claude Code session:
+```
+/plugin install desk-pet --marketplace Colter-Garrison/desk-pet
+```
 
-   ```
-   /plugin install desk-pet --marketplace Colter-Garrison/desk-pet
-   ```
+## Uninstall
 
-   Answer `y` to add the marketplace, then pick a scope (user, for every project). From a
-   shell instead:
+```bash
+curl -fsSL https://raw.githubusercontent.com/Colter-Garrison/desk-pet/main/desk-pet.sh | zsh -s uninstall
+```
 
-   ```bash
-   claude plugin install desk-pet --marketplace Colter-Garrison/desk-pet
-   ```
-
-Sessions started after that show up on the pet, and each turn opens the app if it isn't
-running.
+That removes the mod, the app, its settings, and `~/.desk-pet` (keeping a sprite sheet you
+added there). Quit and reopen Claude afterward so open chats stop loading the mod.
 
 ## Your own pet
 
@@ -46,12 +45,6 @@ The app ships with Bramble. To use another pet, put its sprite sheet at
 the Codex pet layout: 8 columns of 192x208 cells, rows idle, running-right, running-left,
 waving, jumping, failed, waiting, running, review, then two rows of 16 look directions.
 Nine-row sheets work too, without the pet looking toward the pointer.
-
-## Working on it
-
-`./install.sh --open` rebuilds and reinstalls the app. To run the mod from this folder
-instead of the installed copy, start Claude Code with `--plugin-dir ./mod`, and run its
-tests with `claude plugin test mod`.
 
 ## Using it
 
@@ -88,6 +81,16 @@ Everything goes through `~/.desk-pet`. Nothing leaves the machine.
   gone quiet for 20 seconds.
 - `inbox/<session id>/*.json`: the app leaves `{"type":"message","text":...}` or
   `{"type":"stop"}`; the mod reads and deletes them within a second.
+
+## Working on it
+
+Building the app needs Xcode 26 or later. `./install.sh --open` builds this folder's app,
+installs it at `/Applications/Desk Pet.app` and opens it. To run the mod from this folder
+instead of the installed copy, start Claude Code with `--plugin-dir ./mod`, and run its tests
+with `claude plugin test mod`.
+
+To publish a release, set the version in `Resources/Info.plist` and
+`mod/.claude-plugin/plugin.json`, commit, push, then run `scripts/release.sh <version>`.
 
 ## License
 
