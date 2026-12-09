@@ -1,0 +1,13 @@
+{
+  "name": "desk-pet",
+  "description": "A small pet that floats above every app and shows what your Claude Code sessions are doing.",
+  "owner": {
+    "name": "Colter Garrison"
+  },
+  "plugins": [
+    {
+      "name": "desk-pet",
+      "source": "./mod"
+    }
+  ]
+}
