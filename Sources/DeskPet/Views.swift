@@ -416,12 +416,30 @@ struct EventRow: View {
 
 // MARK: - Menus and text
 
+/// Switches between the bundled pets, and your own sheet when you have added one.
+struct PetPicker: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        // Whatever isn't a bundled name shows what is actually on screen.
+        let fallback = Paths.ownSprite == nil ? "Bramble" : ""
+        let selection = Binding(
+            get: { Paths.bundledPets[model.pet] == nil ? fallback : model.pet },
+            set: { model.pet = $0 })
+        Picker("Pet", selection: selection) {
+            ForEach(Paths.bundledPets.keys.sorted(), id: \.self) { Text($0).tag($0) }
+            if Paths.ownSprite != nil { Text("My Own").tag("") }
+        }
+    }
+}
+
 struct PetMenu: View {
     @Bindable var model: AppModel
 
     var body: some View {
         Button("Hide Pet (Control-Option-P)") { model.hide() }
         Button(model.isExpanded ? "Hide Controls" : "Show Controls") { model.petTapped() }
+        PetPicker(model: model)
         Picker("Size", selection: $model.size) {
             ForEach(PetSize.allCases) { Text($0.label).tag($0) }
         }

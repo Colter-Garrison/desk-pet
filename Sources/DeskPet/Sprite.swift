@@ -17,6 +17,8 @@ struct Anim: Equatable {
     }
 
     static let idle = Anim(row: 0, durations: [280, 110, 110, 140, 140, 320])
+    static let walkRight = Anim(row: 1, durations: even(120, 8, last: 220))
+    static let walkLeft = Anim(row: 2, durations: even(120, 8, last: 220))
     static let wave = Anim(row: 3, durations: even(140, 4, last: 280))
     static let jump = Anim(row: 4, durations: even(140, 5, last: 280))
     static let failed = Anim(row: 5, durations: even(140, 8, last: 240), holds: true)
@@ -81,6 +83,7 @@ final class Animator {
     private(set) var base: Anim = .idle
 
     @ObservationIgnored private var oneShot: Anim?
+    @ObservationIgnored private var walking: Anim?
     @ObservationIgnored private var task: Task<Void, Never>?
 
     var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -88,12 +91,20 @@ final class Animator {
     func setBase(_ anim: Anim) {
         guard anim != base else { return }
         base = anim
-        if oneShot == nil { restart() }
+        if oneShot == nil && walking == nil { restart() }
     }
 
     func play(_ anim: Anim) {
-        guard !reduceMotion else { return }
+        guard !reduceMotion, walking == nil else { return }
         oneShot = anim
+        restart()
+    }
+
+    /// Loops a walk while the pet is being dragged; nil goes back to what it was doing.
+    func walk(_ anim: Anim?) {
+        guard anim != walking, anim == nil || !reduceMotion else { return }
+        walking = anim
+        oneShot = nil
         restart()
     }
 
@@ -103,12 +114,17 @@ final class Animator {
     }
 
     private func run() async {
+        // Look frames stay off while a walk or a one-shot is playing.
+        isPlayingOneShot = walking != nil || oneShot != nil
+        if let walking {
+            while await play(frames: walking) {}
+            return
+        }
         if let shot = oneShot {
-            isPlayingOneShot = true
-            let finished = await play(frames: shot)
+            // A cancelled pass leaves the state to whatever replaced it.
+            guard await play(frames: shot) else { return }
             isPlayingOneShot = false
             oneShot = nil
-            if !finished { return }
         }
         while !Task.isCancelled {
             let anim = base

@@ -8,6 +8,26 @@ It has two parts:
 - **The desk-pet mod** (`mod/`): a Claude Code mod that writes each session's state for the
   app and carries your messages back.
 
+## The pets
+
+<table>
+<tr>
+<td align="center"><img src="docs/pets/Bramble.png" width="144" alt="Bramble"><br>Bramble</td>
+<td align="center"><img src="docs/pets/Bear.png" width="144" alt="Bear"><br>Bear</td>
+<td align="center"><img src="docs/pets/Cat.png" width="144" alt="Cat"><br>Cat</td>
+<td align="center"><img src="docs/pets/Mushroom.png" width="144" alt="Mushroom"><br>Mushroom</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/pets/Opossum.png" width="144" alt="Opossum"><br>Opossum</td>
+<td align="center"><img src="docs/pets/Raccoon.png" width="144" alt="Raccoon"><br>Raccoon</td>
+<td align="center"><img src="docs/pets/Vulture.png" width="144" alt="Vulture"><br>Vulture</td>
+<td align="center"><img src="docs/pets/Wolf.png" width="144" alt="Wolf"><br>Wolf</td>
+</tr>
+</table>
+
+Bramble is the default. To switch, right-click the pet or click the menu bar paw, then pick
+one from **Pet**.
+
 ## Install
 
 You need macOS 26 or later. In Terminal:
@@ -40,8 +60,9 @@ added there). Quit and reopen Claude afterward so open chats stop loading the mo
 
 ## Your own pet
 
-The app ships with Bramble. To use another pet, put its sprite sheet at
-`~/.desk-pet/spritesheet.png` (or `.webp`); the app picks it up within two seconds. It uses
+To use a pet that is not listed above, put its sprite sheet at
+`~/.desk-pet/spritesheet.png` (or `.webp`); the app picks it up within two seconds. If you
+had picked another pet, choose **Pet > My Own**. Sheets use
 the Codex pet layout: 8 columns of 192x208 cells, rows idle, running-right, running-left,
 waving, jumping, failed, waiting, running, review, then two rows of 16 look directions.
 Nine-row sheets work too, without the pet looking toward the pointer.
@@ -49,12 +70,12 @@ Nine-row sheets work too, without the pet looking toward the pointer.
 ## Using it
 
 - Click the pet to show or hide the controls. Without them it's just the pet and a small status pill.
-- Drag the pet to move it. It remembers where you put it.
+- Drag the pet to move it. It walks the way you pull it and remembers where you put it.
 - Control-Option-P hides and shows it from anywhere. The menu bar paw does too, and fills in
   when a session needs you.
 - A hidden pet comes back by itself when a session finishes or needs you. If you quit the app,
   the next turn in any session reopens it.
-- Right-click the pet for size, the chime, and quit.
+- Right-click the pet to pick a pet or a size, turn the chime on or off, or quit.
 
 Status colors, in the minimal bar and the dot on the status card:
 

@@ -7,13 +7,25 @@ enum Paths {
     static let sessions = root.appending(path: "sessions", directoryHint: .isDirectory)
     static let inbox = root.appending(path: "inbox", directoryHint: .isDirectory)
 
-    /// The sprite sheet: your own at ~/.desk-pet/spritesheet.png (or .webp) if there is
-    /// one, else the one the app ships with (Bramble).
-    static var sprite: URL? {
-        let own = ["spritesheet.png", "spritesheet.webp"]
+    /// Your own sheet at ~/.desk-pet/spritesheet.png (or .webp), if there is one.
+    static var ownSprite: URL? {
+        ["spritesheet.png", "spritesheet.webp"]
             .map { root.appending(path: $0) }
             .first { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
-        return own ?? Bundle.main.url(forResource: "spritesheet", withExtension: "png")
+    }
+
+    /// The pets the app ships with, by name.
+    static let bundledPets: [String: URL] = {
+        let urls = ["png", "webp"].flatMap {
+            Bundle.main.urls(forResourcesWithExtension: $0, subdirectory: "pets") ?? []
+        }
+        return Dictionary(urls.map { ($0.deletingPathExtension().lastPathComponent, $0) }) { a, _ in a }
+    }()
+
+    /// The sheet for the chosen pet. With nothing chosen (or a name the app no longer
+    /// has), that is your own sheet if there is one, else Bramble.
+    static func sprite(for pet: String) -> URL? {
+        bundledPets[pet] ?? ownSprite ?? bundledPets["Bramble"]
     }
 }
 

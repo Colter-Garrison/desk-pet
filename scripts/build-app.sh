@@ -13,5 +13,5 @@ BIN="$(swift build -c release --product DeskPet $ARCHS --show-bin-path)/DeskPet"
 rm -rf build && mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
 cp "$BIN" "$STAGE/Contents/MacOS/DeskPet"
 cp Resources/Info.plist "$STAGE/Contents/Info.plist"
-cp Resources/spritesheet.png "$STAGE/Contents/Resources/"
+cp -R Resources/pets "$STAGE/Contents/Resources/"
 codesign --force --sign - "$STAGE" >/dev/null

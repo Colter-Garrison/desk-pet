@@ -34,6 +34,13 @@ final class AppModel {
     var size = PetSize(rawValue: UserDefaults.standard.double(forKey: "size")) ?? .medium {
         didSet { UserDefaults.standard.set(size.rawValue, forKey: "size") }
     }
+    /// The name of the bundled pet you picked, or empty for your own sheet.
+    var pet = UserDefaults.standard.string(forKey: "pet") ?? "" {
+        didSet {
+            UserDefaults.standard.set(pet, forKey: "pet")
+            reloadSheetIfChanged()
+        }
+    }
     var chime = UserDefaults.standard.object(forKey: "chime") as? Bool ?? true {
         didSet { UserDefaults.standard.set(chime, forKey: "chime") }
     }
@@ -41,7 +48,9 @@ final class AppModel {
     var showingNotifications = false
 
     @ObservationIgnored private var panel: PanelController?
+    @ObservationIgnored private var sheetURL: URL?
     @ObservationIgnored private var sheetDate: Date?
+    @ObservationIgnored private var dragX: CGFloat?
     @ObservationIgnored private var lastMouse = NSPoint.zero
     @ObservationIgnored private var lastMouseMove = Date.distantPast
 
@@ -157,8 +166,22 @@ final class AppModel {
         NSWorkspace.shared.open(Paths.root)
     }
 
+    /// Moves the panel with the pointer, walking the pet the way it is being pulled.
+    /// Straight up or down keeps the way it was already facing.
     func dragMoved(ended: Bool) {
         panel?.drag(ended: ended)
+        let x = NSEvent.mouseLocation.x
+        if ended {
+            dragX = nil
+            animator.walk(nil)
+        } else if let last = dragX {
+            // A few points of slack so a shaky hand doesn't flip it back and forth.
+            guard abs(x - last) >= 3 else { return }
+            animator.walk(x > last ? .walkRight : .walkLeft)
+            dragX = x
+        } else {
+            dragX = x
+        }
     }
 
     func contentSizeChanged(_ size: CGSize) {
@@ -208,13 +231,15 @@ final class AppModel {
     }
 
     private func reloadSheetIfChanged() {
-        guard let url = Paths.sprite else {
+        guard let url = Paths.sprite(for: pet) else {
             sheet = nil
+            sheetURL = nil
             sheetDate = nil
             return
         }
         let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        guard sheet == nil || date != sheetDate else { return }
+        guard sheet == nil || url != sheetURL || date != sheetDate else { return }
+        sheetURL = url
         sheetDate = date
         sheet = SpriteSheet(url: url)
     }

@@ -11,6 +11,7 @@ struct DeskPetApp: App {
             Button(model.isVisible ? "Hide Pet" : "Show Pet") { model.toggleVisible() }
                 .keyboardShortcut("p", modifiers: [.control, .option])
             Toggle("Show Controls", isOn: $model.isExpanded)
+            PetPicker(model: model)
             Picker("Size", selection: $model.size) {
                 ForEach(PetSize.allCases) { Text($0.label).tag($0) }
             }
