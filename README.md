@@ -108,10 +108,15 @@ Everything goes through `~/.desk-pet`. Nothing leaves the machine.
 Building the app needs Xcode 26 or later. `./install.sh --open` builds this folder's app,
 installs it at `/Applications/Desk Pet.app` and opens it. To run the mod from this folder
 instead of the installed copy, start Claude Code with `--plugin-dir ./mod`, and run its tests
-with `claude plugin test mod`.
+with `claude plugin test mod` (Claude Code 2.1.345 or later).
+
+Work goes to `dev` first. Branch from `dev` and open a pull request into it, try the result
+there, then open a pull request from `dev` into `main`. Both branches take changes only
+through a pull request whose checks pass: the mod's tests and a build of the app.
 
 To publish a release, set the version in `Resources/Info.plist` and
-`mod/.claude-plugin/plugin.json`, commit, push, then run `scripts/release.sh <version>`.
+`mod/.claude-plugin/plugin.json`, get that into `main`, then run
+`scripts/release.sh <version>` from an up-to-date `main`.
 
 ## License
 

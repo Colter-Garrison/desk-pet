@@ -1,0 +1,54 @@
+# Checks every pull request into dev or main, and every push to them.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mod:
+    name: Mod tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The mod's hooks need a recent Claude Code. Pinned so a new release can't block a merge.
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.346
+      - name: Validate the mod
+        run: claude plugin validate mod
+      - name: Run the mod's tests
+        run: claude plugin test mod
+
+  app:
+    name: Build the app
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+      - name: Check the shell scripts parse
+        run: for f in desk-pet.sh install.sh scripts/*.sh; do zsh -n "$f"; done
+      - name: The app and the mod have the same version
+        run: |
+          app="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          mod="$(jq -r .version mod/.claude-plugin/plugin.json)"
+          echo "app $app, mod $mod"
+          [[ "$app" == "$mod" ]]
+      - name: Build the app
+        run: scripts/build-app.sh
