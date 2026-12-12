@@ -26,20 +26,29 @@ const fakeDisk = (on: On) => {
   return files
 }
 
-type Repo = { root: string; remote: null; internal: false; name: null } | null
+// A git checkout: `root` is the working copy, `mainRoot` the repository's main folder.
+const checkout = (root: string, mainRoot = root) => ({
+  vcs: 'git', root, mainRoot, revision: null, branch: null, defaultBranch: null, remote: null,
+})
+type Checkout = ReturnType<typeof checkout>
 
-// Stands for the engine around the mod. `root` and `repo` are read each time they are asked.
+// Stands for the engine around the mod. `root` is read each time it is asked; a folder is
+// in the nearest of `checkouts` above it.
 const start = async (
   on: On,
   root: () => string = () => '/work/loaded-late',
-  repo: () => Repo = () => null,
+  checkouts: Checkout[] = [],
   env: Record<string, string> = {},
 ) => {
   mock.env(on, { HOME, ...env })
   on('ui.log', () => ({ value: undefined }))
   on('session.id', () => ({ value: 's1' }))
   on('session.root', () => ({ value: root() }))
-  on('session.repo', () => ({ value: repo() }))
+  on('vcs.detect', (_, e) =>
+    checkouts
+      .filter(c => `${e.path}/`.startsWith(`${c.root}/`))
+      .sort((a, b) => b.root.length - a.root.length)[0] ?? null,
+  )
   on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
 }
@@ -128,7 +137,7 @@ test('a new turn reopens the app if it was quit, and leaves a running one alone'
   on('ui.log', () => ({ value: undefined }))
   on('session.id', () => ({ value: 's1' }))
   on('session.root', () => ({ value: '/work/app' }))
-  on('session.repo', () => ({ value: null }))
+  on('vcs.detect', () => null)
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   let isRunning = false
   const opened: string[][] = []
@@ -151,28 +160,41 @@ test('a new turn reopens the app if it was quit, and leaves a running one alone'
   expect(opened[1]).toEqual(['/usr/bin/open', '-g', '-a', 'Desk Pet'])
 })
 
-test('the name follows a chat the desktop app moves out of its spare folder, and a worktree shows its project', async ($, on) => {
+test('a spare session stays off the pet until a chat starts in it, and a worktree shows its project', async ($, on) => {
   const files = fakeDisk(on)
   const clock = mock.clock(on)
   let root = '/Users/tester/.claude/spares/spare-abc123'
-  let repo: Repo = null
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
-  await start(on, () => root, () => repo)
+  await start(on, () => root, [checkout('/work/garden-app/.claude/worktrees/quiet-fern', '/work/garden-app')])
 
   await $.session.start({ cwd: root, surface: null, isInteractive: false })
-  expect(read(files).title).toBe('spare-abc123')
+  await clock.advance(10_000) // past the heartbeat
+  expect(files.has(SESSION)).toBe(false)
 
   root = '/work/garden-app/.claude/worktrees/quiet-fern'
-  repo = { root: '/work/garden-app', remote: null, internal: false, name: null }
   await $.turn.start({ text: 'hi', turnId: 't1' })
   await clock.advance(50)
   expect(read(files).title).toBe('garden-app')
 })
 
+test('a chat in a folder of repositories keeps its own name', async ($, on) => {
+  const files = fakeDisk(on)
+  const clock = mock.clock(on)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  // The shell has moved into a repository inside the project folder.
+  on('session.repo', () => ({ value: { root: '/work/clients/garden-app', remote: null, internal: false, name: null } }))
+  await start(on, () => '/work/clients', [checkout('/work/clients/garden-app')])
+
+  await $.session.start({ cwd: '/work/clients', surface: null, isInteractive: false })
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await clock.advance(50)
+  expect(read(files).title).toBe('clients')
+})
+
 test('a chat the desktop app hosts carries a link back to itself', async ($, on) => {
   const files = fakeDisk(on)
   mock.clock(on)
-  await start(on, () => '/work/app-session', () => null, { CLAUDE_CODE_HOST_SESSION_ID: 'local_1234-abcd' })
+  await start(on, () => '/work/app-session', [], { CLAUDE_CODE_HOST_SESSION_ID: 'local_1234-abcd' })
   await $.session.start({ cwd: '/work/app-session', surface: null, isInteractive: false })
   expect(read(files).link).toBe('claude://claude.ai/epitaxy/local_1234-abcd')
 })

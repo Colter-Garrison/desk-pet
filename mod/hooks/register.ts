@@ -103,6 +103,7 @@ const pushEvent = (kind: EventKind, text: string): void => {
 // written right after it.
 const flush = async ($: Engine): Promise<void> => {
   if (snap === undefined || paths === undefined) return
+  if (isSpare(snap.cwd) && mainTurnId === undefined) return
   if (isWriting) {
     isWriteQueued = true
     return
@@ -160,14 +161,19 @@ const pollInbox = async ($: Engine): Promise<void> => {
   }
 }
 
-// The name the pet shows for this session: the repository's main folder when there is
-// one (so a worktree shows its project), else the session's project root. Read again
-// each turn, since the desktop app starts a chat in a spare folder and moves it after.
+// The desktop app keeps a session warmed up in a spare folder for the next chat and
+// moves it to the chat's project when one starts. Until then it is nobody's chat.
+const isSpare = (cwd: string): boolean => /\/\.claude\/spares\/[^/]+\/?$/.test(cwd)
+
+// The name the pet shows for this session: the main folder of the repository its project
+// root is in (so a worktree shows its project), else the project root. It asks about the
+// root, not `$.session.repo()`, which follows a shell `cd` into some other repository.
+// Read again each turn, since a spare session moves to its project when a chat starts.
 const projectName = async ($: Engine, fallback?: string): Promise<{ title: string; cwd: string }> => {
   try {
     const root = await $.session.root()
-    const repo = await $.session.repo().catch(() => null)
-    return { title: basename(repo?.root ?? root), cwd: root }
+    const copy = await $.vcs.detect({ path: root }).catch(() => null)
+    return { title: basename(copy?.mainRoot ?? copy?.root ?? root), cwd: root }
   } catch {
     const cwd = fallback ?? ''
     return { title: basename(cwd), cwd }
@@ -246,7 +252,7 @@ const ensureStarted = ($: Engine, cwd?: string): Promise<boolean> => {
     }
     await flush($)
 
-    void launchApp($)
+    if (!isSpare(dir)) void launchApp($)
     $.clock.every(POLL_MS, () => void pollInbox($))
     return true
   })().catch(err => {
