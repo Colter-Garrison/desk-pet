@@ -110,9 +110,7 @@ installs it at `/Applications/Desk Pet.app` and opens it. To run the mod from th
 instead of the installed copy, start Claude Code with `--plugin-dir ./mod`, and run its tests
 with `claude plugin test mod` (Claude Code 2.1.345 or later).
 
-Work goes to `dev` first. Branch from `dev` and open a pull request into it, try the result
-there, then open a pull request from `dev` into `main`. Both branches take changes only
-through a pull request whose checks pass: the mod's tests and a build of the app.
+Work goes to `dev` first. Try it there, then merge `dev` into `main` when it's good to go.
 
 To publish a release, set the version in `Resources/Info.plist` and
 `mod/.claude-plugin/plugin.json`, get that into `main`, then run
