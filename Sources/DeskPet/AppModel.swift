@@ -191,8 +191,7 @@ final class AppModel {
     // MARK: Ticks
 
     private func moodChanged(to mood: Mood) {
-        // A hidden pet comes back when a session finishes or needs you, not while it works.
-        if mood.needsYou && !isVisible { show() }
+        // A hidden pet stays hidden until you show it; the chime and the menu bar paw still tell you.
         switch mood {
         case .done:
             animator.play(.jump)

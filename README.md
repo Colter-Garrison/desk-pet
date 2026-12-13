@@ -73,8 +73,8 @@ Nine-row sheets work too, without the pet looking toward the pointer.
 - Drag the pet to move it. It walks the way you pull it and remembers where you put it.
 - Control-Option-P hides and shows it from anywhere. The menu bar paw does too, and fills in
   when a session needs you.
-- A hidden pet comes back by itself when a session finishes or needs you. If you quit the app,
-  the next turn in any session reopens it.
+- A hidden pet stays hidden until you press Control-Option-P again or choose Show Pet in the
+  menu bar. If you quit the app, the next turn in any session reopens it.
 - Right-click the pet to pick a pet or a size, turn the chime on or off, or quit.
 
 Status colors, in the minimal bar and the dot on the status card:
