@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Carbon.HIToolbox
 import SwiftUI
 
@@ -46,6 +47,10 @@ final class AppModel {
     }
     var showingMessage = false
     var showingNotifications = false
+    /// Claude Duet's voice chat, read about once a second.
+    private(set) var voice = DuetVoiceState()
+    /// A short note under the controls when the voice button can't do what you asked.
+    var voiceNote: VoiceNote?
 
     @ObservationIgnored private var panel: PanelController?
     @ObservationIgnored private var sheetURL: URL?
@@ -53,6 +58,10 @@ final class AppModel {
     @ObservationIgnored private var dragX: CGFloat?
     @ObservationIgnored private var lastMouse = NSPoint.zero
     @ObservationIgnored private var lastMouseMove = Date.distantPast
+    @ObservationIgnored private let duet = DuetBridge()
+    @ObservationIgnored private var isReadingVoice = false
+    /// What the mic button last asked for, for when Duet's call controls can't be read.
+    @ObservationIgnored private var mutedByPet = false
 
     var petSize: CGSize {
         CGSize(width: (192 * size.rawValue).rounded(), height: (208 * size.rawValue).rounded())
@@ -72,6 +81,7 @@ final class AppModel {
                 self.tick()
                 ticks += 1
                 if ticks % 10 == 0 { self.reloadSheetIfChanged() }
+                if ticks % 5 == 0 { self.readVoice() }
                 try? await Task.sleep(for: .milliseconds(200))
             }
         }
@@ -162,6 +172,69 @@ final class AppModel {
         return URL(string: "claude://claude.ai/epitaxy/\(link[id])")
     }
 
+    // MARK: Claude Duet voice chat
+
+    /// Whether the mic is muted, from Duet when it can be read, else from the last click.
+    var isVoiceMuted: Bool { voice.isMuted ?? mutedByPet }
+
+    func toggleCall() {
+        guard ensureAccess() else { return }
+        voiceNote = nil
+        Task { @MainActor in
+            do {
+                try await duet.toggleCall()
+            } catch let error as DuetVoiceError {
+                voiceNote = VoiceNote(text: error.message)
+            } catch {}
+            try? await Task.sleep(for: .milliseconds(400))
+            readVoice()
+        }
+    }
+
+    func toggleMute() {
+        guard ensureAccess() else { return }
+        voiceNote = nil
+        Task { @MainActor in
+            do {
+                try await duet.toggleMute()
+                mutedByPet.toggle()
+            } catch let error as DuetVoiceError {
+                voiceNote = VoiceNote(text: error.message)
+            } catch {}
+            try? await Task.sleep(for: .milliseconds(300))
+            readVoice()
+        }
+    }
+
+    func openAccessibilitySettings() {
+        DuetBridge.openAccessibilitySettings()
+        voiceNote = nil
+    }
+
+    /// Asks for Accessibility access the first time, and says why the button can't work without it.
+    private func ensureAccess() -> Bool {
+        if AXIsProcessTrusted() { return true }
+        DuetBridge.askForAccess()
+        voiceNote = VoiceNote(
+            text: "Desk Pet needs Accessibility access to start, end and mute Claude Duet's voice chat. Turn on Desk Pet in Privacy & Security > Accessibility, then try again.",
+            offersSettings: true)
+        return false
+    }
+
+    private func readVoice() {
+        guard !isReadingVoice else { return }
+        isReadingVoice = true
+        let readMute = isVisible && isExpanded
+        Task { @MainActor in
+            let state = await duet.refresh(readMute: readMute)
+            if state.isLive && !voice.isLive { mutedByPet = false }
+            if let muted = state.isMuted { mutedByPet = muted }
+            if state.isTrusted, voiceNote?.offersSettings == true { voiceNote = nil }
+            if state != voice { voice = state }
+            isReadingVoice = false
+        }
+    }
+
     func openSpriteFolder() {
         NSWorkspace.shared.open(Paths.root)
     }
@@ -242,6 +315,11 @@ final class AppModel {
         sheetDate = date
         sheet = SpriteSheet(url: url)
     }
+}
+
+struct VoiceNote: Equatable {
+    var text: String
+    var offersSettings = false
 }
 
 // MARK: - Panel

@@ -16,6 +16,7 @@ struct RootView: View {
                     VStack(spacing: 6) {
                         ControlBar(model: model)
                         StatusCard(model: model)
+                        if let note = model.voiceNote { VoiceNoteCard(model: model, note: note) }
                         if model.showingMessage { MessageField(model: model) }
                         if model.showingNotifications { NotificationList(model: model) }
                     }
@@ -144,6 +145,22 @@ struct ControlBar: View {
             BarButton(symbol: "stop.fill", label: "Stop what Claude is doing") { model.stop() }
                 .disabled(!busy)
             BarButton(symbol: "arrow.up.forward.app.fill", label: "Open Claude") { model.openClaude() }
+            if model.voice.isInstalled {
+                let live = model.voice.isLive
+                BarButton(
+                    symbol: live ? "phone.down.fill" : "phone.fill",
+                    label: live ? "Hang up" : "Talk to Claude in Claude Duet",
+                    tint: live ? Mood.failed.color : nil
+                ) { model.toggleCall() }
+                if live {
+                    let muted = model.isVoiceMuted
+                    BarButton(
+                        symbol: muted ? "mic.slash.fill" : "mic.fill",
+                        label: muted ? "Unmute your mic" : "Mute your mic",
+                        isOn: muted
+                    ) { model.toggleMute() }
+                }
+            }
         }
         .padding(.horizontal, 5)
         .padding(.vertical, 3)
@@ -155,6 +172,7 @@ struct BarButton: View {
     let symbol: String
     let label: String
     var isOn = false
+    var tint: Color?
     let action: () -> Void
     @State private var isHovering = false
     @Environment(\.isEnabled) private var isEnabled
@@ -163,7 +181,7 @@ struct BarButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(isEnabled ? .primary : .tertiary)
+                .foregroundStyle(isEnabled ? AnyShapeStyle(tint ?? .primary) : AnyShapeStyle(.tertiary))
                 .frame(width: 28, height: 24)
                 .background(
                     Capsule().fill(.primary.opacity(isOn ? 0.14 : (isHovering && isEnabled ? 0.08 : 0)))
@@ -236,6 +254,49 @@ struct StatusCard: View {
         .onHover { isHovering = $0 }
         .help(session?.link == nil ? "Open Claude" : "Open this chat")
         .accessibilityAction(named: session?.link == nil ? "Open Claude" : "Open this chat") { model.openClaude() }
+    }
+}
+
+/// Why the voice button couldn't do what you asked, with a way to fix it when there is one.
+struct VoiceNoteCard: View {
+    @Bindable var model: AppModel
+    let note: VoiceNote
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "phone.badge.waveform.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Mood.waiting.color)
+                .frame(width: 14)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(note.text)
+                    .font(.system(size: 10.5))
+                    .fixedSize(horizontal: false, vertical: true)
+                if note.offersSettings {
+                    Button("Open Accessibility Settings") { model.openAccessibilitySettings() }
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Mood.working.color)
+                }
+            }
+            Spacer(minLength: 0)
+            Button {
+                model.voiceNote = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Dismiss")
+            .accessibilityLabel("Dismiss")
+        }
+        .frame(width: RootView.drawerWidth - 24, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
 }
 

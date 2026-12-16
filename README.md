@@ -93,6 +93,17 @@ session open, clicking the card starts Claude.
 With more than one session open, the arrows on the status card pick which session the
 message and stop buttons go to; the pet itself always shows the one that most needs you.
 
+### Talking to Claude
+
+If you have Claude Duet installed, the controls get a phone button. Click it to start Duet's
+voice chat (Talk with Claude), and click it again to hang up. While a call is on, a mic
+button mutes and unmutes your microphone. Duet opens in the background if it isn't running.
+
+The buttons work by pressing Duet's own menu items, so the first click asks you to give Desk
+Pet Accessibility access in System Settings > Privacy & Security > Accessibility. If you
+build the app yourself, macOS asks again after each build, since every build is signed as a
+new app.
+
 ## How the two parts talk
 
 Everything goes through `~/.desk-pet`. Nothing leaves the machine.
